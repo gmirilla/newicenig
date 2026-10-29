@@ -37,6 +37,15 @@ class GeneralSettings extends Settings
      */
     public array $membership_expiry_reminder_days;
 
+    /**
+     * Whether the dedicated Diaspora Membership page and its nav links are
+     * shown. Off hides the nav links and takes the page itself offline
+     * (404) — it doesn't affect anyone's ability to pay by bank transfer
+     * through the normal join flow, which diaspora and local members alike
+     * already use for that.
+     */
+    public bool $diaspora_payments_enabled;
+
     public static function group(): string
     {
         return 'general';

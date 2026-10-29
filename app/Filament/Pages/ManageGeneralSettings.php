@@ -6,6 +6,7 @@ use App\Settings\GeneralSettings;
 use BackedEnum;
 use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
 use Filament\Notifications\Notification;
@@ -71,6 +72,13 @@ class ManageGeneralSettings extends Page implements HasForms
                             ->label('Approved mailing list')
                             ->placeholder('Add an email and press Enter')
                             ->splitKeys([',', ' ', 'Tab'])
+                            ->columnSpanFull(),
+                    ]),
+                Section::make('Features')
+                    ->components([
+                        Toggle::make('diaspora_payments_enabled')
+                            ->label('Show Diaspora Membership page')
+                            ->helperText('Off hides "Diaspora" from the navigation and takes the page offline. Diaspora applicants can still pay by bank transfer through the normal application flow — this only controls the dedicated landing page.')
                             ->columnSpanFull(),
                     ]),
                 Section::make('Renewal reminders')

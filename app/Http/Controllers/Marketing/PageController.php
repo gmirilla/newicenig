@@ -7,7 +7,9 @@ use App\Models\BankAccount;
 use App\Models\MembershipTier;
 use App\Models\Page;
 use App\Models\TeamMember;
+use App\Settings\GeneralSettings;
 use Illuminate\View\View;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class PageController extends Controller
 {
@@ -34,6 +36,14 @@ class PageController extends Controller
 
     public function diaspora(): View
     {
+        // Turned off from Site Settings → Features — the dedicated landing
+        // page goes offline entirely, not just hidden from the nav. Diaspora
+        // applicants can still pay by bank transfer through the normal join
+        // flow either way; this only controls this specific page.
+        if (! app(GeneralSettings::class)->diaspora_payments_enabled) {
+            throw new NotFoundHttpException;
+        }
+
         $bankAccounts = BankAccount::where('is_active', true)->orderBy('sort_order')->get();
 
         $tiers = MembershipTier::where('is_active', true)
