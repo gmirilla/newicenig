@@ -4,6 +4,7 @@ namespace App\Filament\Resources\UserMemberships\Tables;
 
 use App\Enums\MembershipStatus;
 use App\Filament\Exports\UserMembershipExporter;
+use App\Filament\Imports\LegacyMembershipImporter;
 use App\Models\UserMembership;
 use App\Notifications\MembershipApproved;
 use App\Notifications\MembershipReinstated;
@@ -15,6 +16,7 @@ use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ExportAction;
 use Filament\Actions\ExportBulkAction;
+use Filament\Actions\ImportAction;
 use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Filament\Support\Icons\Heroicon;
@@ -43,6 +45,10 @@ class UserMembershipsTable
             ->defaultSort('created_at', 'desc')
             ->headerActions([
                 ExportAction::make()->exporter(UserMembershipExporter::class),
+                ImportAction::make()
+                    ->label('Import legacy records')
+                    ->importer(LegacyMembershipImporter::class)
+                    ->visible(fn () => auth()->user()?->hasRole('super-admin') ?? false),
             ])
             ->filters([
                 SelectFilter::make('status')

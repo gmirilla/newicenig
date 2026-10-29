@@ -5,10 +5,7 @@
 
 <x-layouts.marketing title="About">
     <section class="mx-auto max-w-4xl px-4 py-16 sm:px-6 lg:px-8">
-        <x-section-header
-            :eyebrow="$aboutEyebrow"
-            heading="Setting the standard for economic practice in Nigeria"
-        />
+        
 
         <div class="prose prose-gray mt-10 max-w-none dark:prose-invert">
             @if ($page?->body)

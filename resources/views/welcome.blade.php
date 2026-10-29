@@ -27,6 +27,7 @@
 
                 <div class="mt-10 flex items-center justify-center gap-4">
                     <x-button href="{{ Route::has('join') ? route('join') : '#' }}" variant="accent" size="lg">{{ $branding->hero_cta_label }}</x-button>
+                    <x-button href="{{ Route::has('renew.lookup') ? route('renew.lookup') : '#' }}" variant="secondary" size="lg">Renew your membership</x-button>
                     <x-button href="{{ Route::has('about') ? route('about') : '#' }}" variant="secondary" size="lg" class="!bg-white/10 !text-white !ring-white/30 hover:!bg-white/20">Learn more</x-button>
                 </div>
             </div>
