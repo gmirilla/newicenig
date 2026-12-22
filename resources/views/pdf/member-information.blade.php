@@ -202,6 +202,27 @@
         @endif
     </table>
 
+    @php($examSelection = $membership->examSelectionIn())
+    @if ($examSelection)
+        <h2>Examination</h2>
+        <table class="fields">
+            <tr>
+                <td class="label" colspan="3">Exam tier</td>
+                <td class="label">Total</td>
+            </tr>
+            <tr>
+                <td class="value" colspan="3">{{ $examSelection['tier'] }}</td>
+                <td class="value">{{ $examSelection['currency'] }} {{ number_format($examSelection['total'], 2) }}</td>
+            </tr>
+            @foreach ($examSelection['exams'] as $exam)
+                <tr>
+                    <td class="value" colspan="3">{{ $exam['name'] }}{{ $exam['code'] ? " ({$exam['code']})" : '' }}</td>
+                    <td class="value">{{ $examSelection['currency'] }} {{ number_format($exam['cost'], 2) }}</td>
+                </tr>
+            @endforeach
+        </table>
+    @endif
+
     <h2>Declaration</h2>
     <table class="fields">
         <tr>

@@ -82,10 +82,17 @@
             </x-card>
         @endif
 
-        <div class="grid gap-6 sm:grid-cols-3">
+        <div class="grid gap-6 {{ $membership?->examTier && ! $isRevoked ? 'sm:grid-cols-2 lg:grid-cols-4' : 'sm:grid-cols-3' }}">
             <x-card>
                 <x-stat-tile :value="$membership?->membershipTier->name ?? '—'" label="Membership tier" />
             </x-card>
+            @if ($membership?->examTier && ! $isRevoked)
+                <a href="{{ route('member.exams') }}" wire:navigate>
+                    <x-card>
+                        <x-stat-tile :value="$membership->examTier->name" label="Exam tier" />
+                    </x-card>
+                </a>
+            @endif
             <x-card>
                 <x-stat-tile :value="$membership?->membership_number ?? '—'" label="Membership number" />
             </x-card>

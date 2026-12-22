@@ -4,6 +4,7 @@ namespace App\Livewire\Portal;
 
 use App\Enums\MembershipStatus;
 use App\Livewire\Portal\Concerns\HandlesPaymentMethod;
+use App\Models\ExamTier;
 use App\Models\MemberFile;
 use App\Models\MembershipTier;
 use App\Models\UserMembership;
@@ -19,9 +20,12 @@ class MembershipRegistrationWizard extends Component
 
     public int $step = 1;
 
-    public int $totalSteps = 7;
+    public int $totalSteps = 8;
 
     public ?int $membershipTierId = null;
+
+    // Step 2 — Exam tier (display only; no payment is taken for exams)
+    public ?int $examTierId = null;
 
     // Step 2 â€” Personal details
     public string $first_name = '';
@@ -110,15 +114,56 @@ class MembershipRegistrationWizard extends Component
 
     public bool $declaration_agreed = false;
 
-    // Step 2 (kept for the directory opt-in, shown on the review step)
+    // Step 3 (kept for the directory opt-in, shown on the review step)
     public bool $directory_opt_in = false;
 
     public function mount(?MembershipTier $tier = null): void
     {
         if ($tier?->exists) {
             $this->membershipTierId = $tier->id;
-            $this->step = 2;
+            $this->step = $this->stepAfterMembershipTier();
         }
+    }
+
+    /** Active exam tiers (with their exams) the applicant can choose from. */
+    public function getExamTiersProperty()
+    {
+        return ExamTier::forSelection()->filter(fn (ExamTier $tier) => $tier->activeExams->isNotEmpty())->values();
+    }
+
+    public function getSelectedExamTierProperty(): ?ExamTier
+    {
+        return $this->examTierId ? $this->examTiers->firstWhere('id', $this->examTierId) : null;
+    }
+
+    /** The exam step is skipped entirely when no exam tiers are set up. */
+    protected function stepAfterMembershipTier(): int
+    {
+        return $this->examTiers->isEmpty() ? 3 : 2;
+    }
+
+    public function selectExamTier(int $examTierId): void
+    {
+        abort_unless($this->examTiers->firstWhere('id', $examTierId), 404);
+
+        $this->examTierId = $examTierId;
+        $this->step = 3;
+    }
+
+    public function backFromPersonalDetails(): void
+    {
+        $this->step = $this->examTiers->isEmpty() ? 1 : 2;
+    }
+
+    /** Step number shown to the applicant, ignoring the exam step when it's skipped. */
+    public function getDisplayStepProperty(): int
+    {
+        return $this->examTiers->isEmpty() && $this->step > 2 ? $this->step - 1 : $this->step;
+    }
+
+    public function getDisplayTotalStepsProperty(): int
+    {
+        return $this->examTiers->isEmpty() ? $this->totalSteps - 1 : $this->totalSteps;
     }
 
     public function getSelectedTierProperty(): ?MembershipTier
@@ -139,12 +184,12 @@ class MembershipRegistrationWizard extends Component
     public function selectTier(int $tierId): void
     {
         $this->membershipTierId = $tierId;
-        $this->step = 2;
+        $this->step = $this->stepAfterMembershipTier();
     }
 
     public function previousStep(): void
     {
-        $this->step = max(1, $this->step - 1);
+        $this->step = $this->step === 3 ? ($this->examTiers->isEmpty() ? 1 : 2) : max(1, $this->step - 1);
     }
 
     /**
@@ -176,7 +221,7 @@ class MembershipRegistrationWizard extends Component
             'passport_photo' => ['required', 'image', 'max:'.self::MAX_DOCUMENT_KB],
         ]);
 
-        $this->step = 3;
+        $this->step = 4;
     }
 
     public function continueContactAddress(): void
@@ -194,7 +239,7 @@ class MembershipRegistrationWizard extends Component
             'is_permanent_resident' => ['boolean'],
         ]);
 
-        $this->step = 4;
+        $this->step = 5;
     }
 
     public function continueEducation(): void
@@ -214,7 +259,7 @@ class MembershipRegistrationWizard extends Component
             'higher_institution_certificate_file' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:'.self::MAX_DOCUMENT_KB],
         ]);
 
-        $this->step = 5;
+        $this->step = 6;
     }
 
     public function continueProfessionalBackground(): void
@@ -234,7 +279,7 @@ class MembershipRegistrationWizard extends Component
 
         $this->validate($rules);
 
-        $this->step = 6;
+        $this->step = 7;
     }
 
     public function continueDeclaration(): void
@@ -244,7 +289,7 @@ class MembershipRegistrationWizard extends Component
             'declaration_agreed' => ['accepted'],
         ]);
 
-        $this->step = 7;
+        $this->step = 8;
     }
 
     public function submitAndPay()
@@ -253,8 +298,20 @@ class MembershipRegistrationWizard extends Component
 
         abort_unless($tier, 404);
 
+        $examTier = $this->selectedExamTier;
+
+        // An exam tier is mandatory whenever any are available.
+        if ($this->examTiers->isNotEmpty() && ! $examTier) {
+            $this->step = 2;
+            $this->addError('examTierId', 'Please choose an exam tier to continue.');
+
+            return null;
+        }
+
         $membership = UserMembership::create([
             'membership_tier_id' => $tier->id,
+            'exam_tier_id' => $examTier?->id,
+            'exam_selection' => $examTier?->snapshot(),
             'status' => MembershipStatus::PendingPayment,
             'first_name' => $this->first_name,
             'middle_name' => $this->middle_name ?: null,

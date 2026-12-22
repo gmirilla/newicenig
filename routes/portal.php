@@ -13,6 +13,7 @@ Route::prefix('member')->name('member.')->middleware(['auth', 'verified'])->grou
     Route::middleware('membership.not_revoked')->group(function () {
         Route::view('notices', 'portal.notices')->name('notices');
         Route::view('documents', 'portal.documents')->name('documents');
+        Route::view('exams', 'portal.exams')->name('exams');
         Route::get('documents/{document}/download', [MemberDocumentController::class, 'show'])->name('documents.download');
     });
 

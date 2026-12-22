@@ -17,6 +17,8 @@ class UserMembership extends Model
     protected $fillable = [
         'user_id',
         'membership_tier_id',
+        'exam_tier_id',
+        'exam_selection',
         'membership_number',
         'legacy_membership_id',
         'year_of_induction',
@@ -76,6 +78,7 @@ class UserMembership extends Model
         return [
             'status' => MembershipStatus::class,
             'extra_fields' => 'array',
+            'exam_selection' => 'array',
             'directory_opt_in' => 'boolean',
             'belongs_to_other_institute' => 'boolean',
             'is_permanent_resident' => 'boolean',
@@ -96,6 +99,11 @@ class UserMembership extends Model
     public function membershipTier(): BelongsTo
     {
         return $this->belongsTo(MembershipTier::class);
+    }
+
+    public function examTier(): BelongsTo
+    {
+        return $this->belongsTo(ExamTier::class);
     }
 
     public function verifier(): BelongsTo
@@ -137,6 +145,45 @@ class UserMembership extends Model
     {
         return $this->status === MembershipStatus::Active
             && (! $this->expires_at || $this->expires_at->isFuture());
+    }
+
+    /**
+     * The exam tier the applicant chose, as it looked when they applied,
+     * priced in $currency (falling back to each exam's base cost where it has
+     * no price in that currency). Null when no exam tier was selected.
+     *
+     * @return array{tier: string, currency: string, exams: array<int, array{name: string, code: ?string, cost: float}>, total: float, fell_back: bool}|null
+     */
+    public function examSelectionIn(?string $currency = null): ?array
+    {
+        $selection = $this->exam_selection;
+
+        if (! $selection || empty($selection['exams'])) {
+            return null;
+        }
+
+        $base = $selection['currency'] ?? 'NGN';
+        $currency = strtoupper($currency ?: $base);
+        $fellBack = false;
+
+        $exams = collect($selection['exams'])->map(function (array $exam) use ($currency, $base, &$fellBack) {
+            $cost = $currency === $base ? ($exam['cost'] ?? 0) : ($exam['prices'][$currency] ?? null);
+
+            if ($cost === null) {
+                $fellBack = true;
+                $cost = $exam['cost'] ?? 0;
+            }
+
+            return ['name' => $exam['name'], 'code' => $exam['code'] ?? null, 'cost' => (float) $cost];
+        });
+
+        return [
+            'tier' => $selection['tier'],
+            'currency' => $fellBack ? $base : $currency,
+            'exams' => $exams->all(),
+            'total' => (float) $exams->sum('cost'),
+            'fell_back' => $fellBack,
+        ];
     }
 
     public static function generateMembershipNumber(): string

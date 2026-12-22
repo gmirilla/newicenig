@@ -37,6 +37,26 @@ class UserMembershipForm
                         Toggle::make('directory_opt_in'),
                     ]),
 
+                Section::make('Exam tier')
+                    ->description('Chosen by the applicant at application time (display only — no exam payment is collected).')
+                    ->components([
+                        Textarea::make('exam_selection_summary')
+                            ->label('Selected exam tier')
+                            ->rows(4)
+                            ->disabled()
+                            ->dehydrated(false)
+                            ->afterStateHydrated(function (Textarea $component, ?\App\Models\UserMembership $record) {
+                                $selection = $record?->examSelectionIn();
+
+                                $component->state($selection
+                                    ? $selection['tier']."\n".collect($selection['exams'])
+                                        ->map(fn ($e) => "- {$e['name']}: {$selection['currency']} ".number_format($e['cost'], 2))
+                                        ->implode("\n")."\nTotal: {$selection['currency']} ".number_format($selection['total'], 2)
+                                    : 'No exam tier selected.');
+                            })
+                            ->columnSpanFull(),
+                    ]),
+
                 Section::make('Personal details')
                     ->columns(3)
                     ->components([

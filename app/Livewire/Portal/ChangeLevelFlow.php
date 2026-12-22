@@ -109,6 +109,8 @@ class ChangeLevelFlow extends Component
             'other_institute_membership_number' => $membership->other_institute_membership_number,
             'year_of_qualification' => $membership->year_of_qualification,
             'extra_fields' => $membership->extra_fields,
+            'exam_tier_id' => $membership->exam_tier_id,
+            'exam_selection' => $membership->exam_selection,
             'directory_opt_in' => $membership->directory_opt_in,
         ]);
 

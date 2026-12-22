@@ -31,7 +31,7 @@ it('walks through the full registration wizard and redirects to paystack', funct
 
     Livewire::test(MembershipRegistrationWizard::class)
         ->call('selectTier', $tier->id)
-        ->assertSet('step', 2)
+        ->assertSet('step', 3)
         // Step 2: personal details
         ->set('first_name', 'Jane')
         ->set('middle_name', 'A.')
@@ -43,7 +43,7 @@ it('walks through the full registration wizard and redirects to paystack', funct
         ->set('passport_photo', UploadedFile::fake()->image('passport.jpg'))
         ->call('continuePersonalDetails')
         ->assertHasNoErrors()
-        ->assertSet('step', 3)
+        ->assertSet('step', 4)
         // Step 3: contact & address
         ->set('email', 'jane@example.com')
         ->set('phone', '08012345678')
@@ -51,7 +51,7 @@ it('walks through the full registration wizard and redirects to paystack', funct
         ->set('residential_address', '1 Marina Street, Lagos')
         ->call('continueContactAddress')
         ->assertHasNoErrors()
-        ->assertSet('step', 4)
+        ->assertSet('step', 5)
         // Step 4: educational qualifications
         ->set('higher_institution', 'University of Lagos')
         ->set('higher_institution_course', 'Economics')
@@ -59,18 +59,18 @@ it('walks through the full registration wizard and redirects to paystack', funct
         ->set('higher_institution_certificate_file', UploadedFile::fake()->create('degree.pdf', 200))
         ->call('continueEducation')
         ->assertHasNoErrors()
-        ->assertSet('step', 5)
+        ->assertSet('step', 6)
         // Step 5: professional background
         ->set('year_of_qualification', '2013')
         ->call('continueProfessionalBackground')
         ->assertHasNoErrors()
-        ->assertSet('step', 6)
+        ->assertSet('step', 7)
         // Step 6: declaration
         ->set('declaration_name', 'Jane A. Doe')
         ->set('declaration_agreed', true)
         ->call('continueDeclaration')
         ->assertHasNoErrors()
-        ->assertSet('step', 7)
+        ->assertSet('step', 8)
         // Step 7: review & pay
         ->call('submitAndPay')
         ->assertRedirect('https://checkout.paystack.com/abc123');
@@ -104,7 +104,7 @@ it('blocks moving past the personal details step without required fields', funct
         ->call('selectTier', $tier->id)
         ->call('continuePersonalDetails')
         ->assertHasErrors(['first_name', 'last_name', 'gender', 'date_of_birth', 'marital_status', 'passport_photo'])
-        ->assertSet('step', 2);
+        ->assertSet('step', 3);
 });
 
 it('rejects a passport photo larger than 1MB', function () {
@@ -154,7 +154,7 @@ function advanceToStep5(MembershipTier $tier)
         ->set('higher_institution_year', '2012')
         ->set('higher_institution_certificate_file', UploadedFile::fake()->create('degree.pdf', 200))
         ->call('continueEducation')
-        ->assertSet('step', 5);
+        ->assertSet('step', 6);
 }
 
 it('requires employer info at the professional background step when the tier demands it', function () {
@@ -164,7 +164,7 @@ it('requires employer info at the professional background step when the tier dem
         ->set('year_of_qualification', '2013')
         ->call('continueProfessionalBackground')
         ->assertHasErrors(['employer_name', 'job_title'])
-        ->assertSet('step', 5);
+        ->assertSet('step', 6);
 });
 
 it('requires the other institute fields only when the applicant says they belong to one', function () {
@@ -175,5 +175,5 @@ it('requires the other institute fields only when the applicant says they belong
         ->set('belongs_to_other_institute', true)
         ->call('continueProfessionalBackground')
         ->assertHasErrors(['other_institute_name', 'other_institute_status'])
-        ->assertSet('step', 5);
+        ->assertSet('step', 6);
 });

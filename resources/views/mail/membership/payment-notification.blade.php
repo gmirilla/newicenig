@@ -21,6 +21,20 @@
 @endif
 </x-mail::table>
 
+@php($examSelection = $membership->examSelectionIn($payment->currency))
+@if ($examSelection)
+**Exam tier selected: {{ $examSelection['tier'] }}** (not payable as part of this application)
+
+<x-mail::table>
+| Exam | Cost |
+|:---|---:|
+@foreach ($examSelection['exams'] as $exam)
+| {{ $exam['name'] }}{{ $exam['code'] ? " ({$exam['code']})" : '' }} | {{ $examSelection['currency'] }} {{ number_format($exam['cost'], 2) }} |
+@endforeach
+| **Total** | **{{ $examSelection['currency'] }} {{ number_format($examSelection['total'], 2) }}** |
+</x-mail::table>
+
+@endif
 The member's full information sheet is attached to this email as a PDF.
 
 @if (count($attachedDocuments))

@@ -3,12 +3,13 @@
     $orgName = app(\App\Settings\GeneralSettings::class)->org_name;
     $stepLabels = [
         1 => 'Membership tier',
-        2 => 'Personal details',
-        3 => 'Contact & address',
-        4 => 'Educational qualifications',
-        5 => 'Professional background',
-        6 => 'Declaration',
-        7 => 'Review & pay',
+        2 => 'Exam tier',
+        3 => 'Personal details',
+        4 => 'Contact & address',
+        5 => 'Educational qualifications',
+        6 => 'Professional background',
+        7 => 'Declaration',
+        8 => 'Review & pay',
     ];
 @endphp
 
@@ -16,11 +17,11 @@
     <!-- Progress -->
     <div class="mb-10">
         <div class="flex items-center justify-between text-sm">
-            <span class="font-semibold text-brand-700 dark:text-brand-400">Step {{ $step }} of {{ $totalSteps }}</span>
+            <span class="font-semibold text-brand-700 dark:text-brand-400">Step {{ $this->displayStep }} of {{ $this->displayTotalSteps }}</span>
             <span class="text-slate-500 dark:text-slate-400">{{ $stepLabels[$step] }}</span>
         </div>
         <div class="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-white/10">
-            <div class="h-full rounded-full bg-brand-600 transition-all duration-300" style="width: {{ ($step / $totalSteps) * 100 }}%"></div>
+            <div class="h-full rounded-full bg-brand-600 transition-all duration-300" style="width: {{ ($this->displayStep / $this->displayTotalSteps) * 100 }}%"></div>
         </div>
     </div>
 
@@ -51,8 +52,53 @@
         </div>
     @endif
 
-    {{-- Step 2: Personal details --}}
+    {{-- Step 2: Exam tier (display only � no payment is taken for exams) --}}
     @if ($step === 2)
+        <div>
+            <h3 class="text-lg font-semibold text-slate-900 dark:text-white">Choose your exam tier</h3>
+            <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">
+                Select the tier you wish to sit. The exams in each tier and their costs are shown below. You are not asked to pay for exams as part of this application.
+            </p>
+            <x-input-error :messages="$errors->get('examTierId')" class="mt-2" />
+
+            <div class="mt-6 grid gap-6 sm:grid-cols-2">
+                @foreach ($this->examTiers as $examTier)
+                    <x-card class="flex h-full flex-col justify-between {{ $examTierId === $examTier->id ? 'ring-2 ring-brand-600' : '' }}">
+                        <div>
+                            <h4 class="text-lg font-semibold text-slate-900 dark:text-white">{{ $examTier->name }}</h4>
+                            @if ($examTier->description)
+                                <p class="mt-2 text-sm text-slate-600 dark:text-slate-400">{{ $examTier->description }}</p>
+                            @endif
+                            <ul class="mt-4 divide-y divide-slate-200 text-sm dark:divide-white/10">
+                                @foreach ($examTier->activeExams as $exam)
+                                    <li class="flex justify-between gap-4 py-2">
+                                        <span class="text-slate-700 dark:text-slate-300">
+                                            {{ $exam->name }}@if ($exam->code) <span class="text-xs text-slate-500">({{ $exam->code }})</span>@endif
+                                        </span>
+                                        <span class="whitespace-nowrap font-medium text-slate-900 dark:text-white">{{ $exam->currency }} {{ number_format($exam->cost, 2) }}</span>
+                                    </li>
+                                @endforeach
+                            </ul>
+                            <p class="mt-3 flex justify-between text-base font-semibold text-slate-900 dark:text-white">
+                                <span>Total</span>
+                                <span>NGN {{ number_format($examTier->totalFor('NGN'), 2) }}</span>
+                            </p>
+                        </div>
+                        <x-button wire:click="selectExamTier({{ $examTier->id }})" class="mt-6 w-full justify-center">
+                            Choose {{ $examTier->name }}
+                        </x-button>
+                    </x-card>
+                @endforeach
+            </div>
+
+            <div class="mt-8">
+                <x-button wire:click="$set('step', 1)" variant="secondary">Back</x-button>
+            </div>
+        </div>
+    @endif
+
+    {{-- Step 3: Personal details --}}
+    @if ($step === 3)
         <x-card>
             <h3 class="text-lg font-semibold text-slate-900 dark:text-white">Personal details</h3>
             <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">Applying for: <strong>{{ $this->selectedTier?->name }}</strong></p>
@@ -125,14 +171,14 @@
             </div>
 
             <div class="mt-8 flex justify-between">
-                <x-button wire:click="$set('step', 1)" variant="secondary">Back</x-button>
+                <x-button wire:click="backFromPersonalDetails" variant="secondary">Back</x-button>
                 <x-button wire:click="continuePersonalDetails" wire:loading.attr="disabled" wire:target="passport_photo,continuePersonalDetails">Continue</x-button>
             </div>
         </x-card>
     @endif
 
     {{-- Step 3: Contact & address --}}
-    @if ($step === 3)
+    @if ($step === 4)
         <x-card>
             <h3 class="text-lg font-semibold text-slate-900 dark:text-white">Contact & address</h3>
 
@@ -199,14 +245,14 @@
             </div>
 
             <div class="mt-8 flex justify-between">
-                <x-button wire:click="$set('step', 2)" variant="secondary">Back</x-button>
+                <x-button wire:click="$set('step', 3)" variant="secondary">Back</x-button>
                 <x-button wire:click="continueContactAddress">Continue</x-button>
             </div>
         </x-card>
     @endif
 
     {{-- Step 4: Educational qualifications --}}
-    @if ($step === 4)
+    @if ($step === 5)
         <x-card>
             <h3 class="text-lg font-semibold text-slate-900 dark:text-white">Educational qualifications</h3>
 
@@ -274,7 +320,7 @@
             </p>
 
             <div class="mt-8 flex justify-between">
-                <x-button wire:click="$set('step', 3)" variant="secondary">Back</x-button>
+                <x-button wire:click="$set('step', 4)" variant="secondary">Back</x-button>
                 <x-button
                     wire:click="continueEducation"
                     wire:loading.attr="disabled"
@@ -285,7 +331,7 @@
     @endif
 
     {{-- Step 5: Professional background --}}
-    @if ($step === 5)
+    @if ($step === 6)
         <x-card>
             <h3 class="text-lg font-semibold text-slate-900 dark:text-white">Professional background</h3>
 
@@ -339,14 +385,14 @@
             </div>
 
             <div class="mt-8 flex justify-between">
-                <x-button wire:click="$set('step', 4)" variant="secondary">Back</x-button>
+                <x-button wire:click="$set('step', 5)" variant="secondary">Back</x-button>
                 <x-button wire:click="continueProfessionalBackground">Continue</x-button>
             </div>
         </x-card>
     @endif
 
     {{-- Step 6: Declaration --}}
-    @if ($step === 6)
+    @if ($step === 7)
         <x-card>
             <h3 class="text-lg font-semibold text-slate-900 dark:text-white">Declaration</h3>
 
@@ -380,14 +426,14 @@
             </div>
 
             <div class="mt-8 flex justify-between">
-                <x-button wire:click="$set('step', 5)" variant="secondary">Back</x-button>
+                <x-button wire:click="$set('step', 6)" variant="secondary">Back</x-button>
                 <x-button wire:click="continueDeclaration">Continue to review</x-button>
             </div>
         </x-card>
     @endif
 
     {{-- Step 7: Review & pay --}}
-    @if ($step === 7)
+    @if ($step === 8)
         <x-card>
             <h3 class="text-lg font-semibold text-slate-900 dark:text-white">Review & pay</h3>
 
@@ -427,7 +473,7 @@
             />
 
             <div class="mt-8 flex justify-between">
-                <x-button wire:click="$set('step', 6)" variant="secondary">Back</x-button>
+                <x-button wire:click="$set('step', 7)" variant="secondary">Back</x-button>
                 <x-button wire:click="submitAndPay" wire:loading.attr="disabled" wire:target="submitAndPay,proofOfPayment">
                     <span wire:loading.remove wire:target="submitAndPay">{{ $paymentMethod === 'bank_transfer' ? 'Submit application' : 'Pay & submit application' }}</span>
                     <span wire:loading wire:target="submitAndPay">{{ $paymentMethod === 'bank_transfer' ? 'Submitting…' : 'Redirecting to Paystack…' }}</span>
