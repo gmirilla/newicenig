@@ -23,6 +23,13 @@ class ExamTierForm
                         TextInput::make('name')->required()->maxLength(255),
                         TextInput::make('sort_order')->numeric()->default(0),
                         Toggle::make('is_active')->default(true)->label('Active (shown to applicants)'),
+                        Select::make('membershipTiers')
+                            ->relationship('membershipTiers', 'name')
+                            ->multiple()
+                            ->preload()
+                            ->label('Available to membership tiers')
+                            ->helperText('Applicants only see this exam tier when applying for one of the selected membership tiers. Leave empty to offer it to every membership tier.')
+                            ->columnSpanFull(),
                         Textarea::make('description')->rows(3)->columnSpanFull(),
                     ]),
                 Section::make('Exams in this tier')

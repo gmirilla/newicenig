@@ -58,6 +58,11 @@ class MembershipTier extends Model
         return $this->hasMany(UserMembership::class);
     }
 
+    public function examTiers(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    {
+        return $this->belongsToMany(ExamTier::class);
+    }
+
     public function prices(): HasMany
     {
         return $this->hasMany(MembershipTierPrice::class);

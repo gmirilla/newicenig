@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Spatie\Sluggable\HasSlug;
 use Spatie\Sluggable\SlugOptions;
@@ -37,10 +38,31 @@ class ExamTier extends Model
         return $this->exams()->where('is_active', true);
     }
 
-    /** Active tiers with their active exams (and prices) loaded, in display order. */
-    public static function forSelection(): \Illuminate\Database\Eloquent\Collection
+    /** Membership tiers this exam tier is offered to. None selected = offered to every tier. */
+    public function membershipTiers(): BelongsToMany
+    {
+        return $this->belongsToMany(MembershipTier::class);
+    }
+
+    /** Whether this exam tier may be chosen by applicants for the given membership tier. */
+    public function isAvailableFor(?int $membershipTierId): bool
+    {
+        $linked = $this->membershipTiers->pluck('id');
+
+        return $linked->isEmpty() || ($membershipTierId !== null && $linked->contains($membershipTierId));
+    }
+
+    /**
+     * Active tiers with their active exams (and prices) loaded, in display
+     * order. With a membership tier id, only exam tiers offered to it (or to
+     * all tiers) are returned.
+     */
+    public static function forSelection(?int $membershipTierId = null): \Illuminate\Database\Eloquent\Collection
     {
         return static::where('is_active', true)
+            ->when($membershipTierId, fn ($query) => $query->where(fn ($q) => $q
+                ->whereDoesntHave('membershipTiers')
+                ->orWhereHas('membershipTiers', fn ($t) => $t->whereKey($membershipTierId))))
             ->with(['activeExams.prices'])
             ->orderBy('sort_order')
             ->orderBy('id')
@@ -73,6 +95,7 @@ class ExamTier extends Model
         $exams = $this->relationLoaded('activeExams') ? $this->activeExams : $this->activeExams()->with('prices')->get();
 
         return [
+            'tier_id' => $this->id,
             'tier' => $this->name,
             'currency' => 'NGN',
             'exams' => $exams->map(fn (Exam $exam) => [

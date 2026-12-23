@@ -16,6 +16,7 @@ class ExamTiersTable
         return $table
             ->columns([
                 TextColumn::make('name')->searchable()->sortable(),
+                TextColumn::make('membershipTiers.name')->badge()->placeholder('All membership tiers')->label('Membership tiers'),
                 TextColumn::make('exams_count')->counts('exams')->label('Exams'),
                 IconColumn::make('is_active')->boolean(),
                 TextColumn::make('sort_order')->sortable(),

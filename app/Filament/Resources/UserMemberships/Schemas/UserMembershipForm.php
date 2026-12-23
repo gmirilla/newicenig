@@ -40,6 +40,13 @@ class UserMembershipForm
                 Section::make('Exam tier')
                     ->description('Chosen by the applicant at application time (display only — no exam payment is collected).')
                     ->components([
+                        Select::make('exam_tier_id')
+                            ->label('Exam tier applied for')
+                            ->relationship('examTier', 'name')
+                            ->searchable()
+                            ->preload()
+                            ->helperText('Changing this replaces the recorded exams and costs with the tier\'s current ones when you save.')
+                            ->columnSpanFull(),
                         Textarea::make('exam_selection_summary')
                             ->label('Selected exam tier')
                             ->rows(4)

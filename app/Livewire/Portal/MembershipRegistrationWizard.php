@@ -128,7 +128,7 @@ class MembershipRegistrationWizard extends Component
     /** Active exam tiers (with their exams) the applicant can choose from. */
     public function getExamTiersProperty()
     {
-        return ExamTier::forSelection()->filter(fn (ExamTier $tier) => $tier->activeExams->isNotEmpty())->values();
+        return ExamTier::forSelection($this->membershipTierId)->filter(fn (ExamTier $tier) => $tier->activeExams->isNotEmpty())->values();
     }
 
     public function getSelectedExamTierProperty(): ?ExamTier

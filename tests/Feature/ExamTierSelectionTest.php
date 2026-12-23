@@ -189,3 +189,61 @@ it('lets an admin create an exam tier with exams and extra-currency prices', fun
     $tier = examTierWithExams();
     $this->actingAs($admin)->get("/admin/exam-tiers/{$tier->id}/edit")->assertOk()->assertSee('Law');
 });
+
+it('only offers exam tiers linked to the chosen membership tier, or unrestricted ones', function () {
+    $associate = MembershipTier::factory()->create();
+    $fellow = MembershipTier::factory()->create();
+
+    $foundation = examTierWithExams();               // unrestricted
+    $intermediate = ExamTier::factory()->create(['name' => 'Intermediate']);
+    $final = ExamTier::factory()->create(['name' => 'Final']);
+    foreach ([$intermediate, $final] as $t) {
+        Exam::factory()->create(['exam_tier_id' => $t->id]);
+    }
+    // A membership tier can have several applicable exam tiers.
+    $associate->examTiers()->attach([$intermediate->id]);
+    $fellow->examTiers()->attach([$intermediate->id, $final->id]);
+
+    Livewire::test(MembershipRegistrationWizard::class)
+        ->call('selectTier', $associate->id)
+        ->assertSee('Foundation')->assertSee('Intermediate')->assertDontSee('Final')
+        ->call('selectExamTier', $final->id)
+        ->assertStatus(404);
+
+    Livewire::test(MembershipRegistrationWizard::class)
+        ->call('selectTier', $fellow->id)
+        ->assertSee('Intermediate')->assertSee('Final')
+        ->call('selectExamTier', $final->id)
+        ->assertSet('step', 3);
+});
+
+it('lets an admin change the exam tier applied for and refreshes the recorded exams', function () {
+    \Spatie\Permission\Models\Role::findOrCreate('super-admin');
+    $admin = User::factory()->create();
+    $admin->assignRole('super-admin');
+
+    $old = examTierWithExams();
+    $new = ExamTier::factory()->create(['name' => 'Final']);
+    Exam::factory()->create(['exam_tier_id' => $new->id, 'name' => 'Audit', 'cost' => 40000]);
+
+    $membership = UserMembership::create([
+        'membership_tier_id' => MembershipTier::factory()->create()->id,
+        'exam_tier_id' => $old->id,
+        'exam_selection' => $old->load('activeExams.prices')->snapshot(),
+        'status' => MembershipStatus::Active,
+        'first_name' => 'Jane',
+        'last_name' => 'Doe',
+        'email' => 'jane@example.com',
+    ]);
+
+    Livewire::actingAs($admin)
+        ->test(\App\Filament\Resources\UserMemberships\Pages\EditUserMembership::class, ['record' => $membership->getKey()])
+        ->fillForm(['exam_tier_id' => $new->id])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    $membership->refresh();
+    expect($membership->exam_tier_id)->toBe($new->id)
+        ->and($membership->exam_selection['tier'])->toBe('Final')
+        ->and($membership->examSelectionIn()['total'])->toBe(40000.0);
+});
